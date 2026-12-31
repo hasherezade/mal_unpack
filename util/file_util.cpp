@@ -5,6 +5,15 @@
 #include <string>
 #include <sstream>
 
+// SEH is supported only by MSVC-compatible compilers
+#ifdef _MSC_VER
+#define SEH_TRY __try
+#define SEH_EXCEPT __except (EXCEPTION_EXECUTE_HANDLER)
+#else
+#define SEH_TRY if (true)
+#define SEH_EXCEPT else
+#endif
+
 namespace file_util {
 
 	const SIZE_T MAX_NT_PATH = (MAX_PATH * 2);
@@ -60,12 +69,12 @@ namespace file_util {
 	{
 		FileId = FILE_INVALID_FILE_ID;
 
-		if (!hFile) {
+		if (!hFile || hFile == INVALID_HANDLE_VALUE) {
 			return STATUS_INVALID_PARAMETER;
 		}
 
 		NTSTATUS status = STATUS_UNSUCCESSFUL;
-		__try
+		SEH_TRY
 		{
 			IO_STATUS_BLOCK ioStatusBlock;
 			FILE_INTERNAL_INFORMATION fileIdInfo;
@@ -80,7 +89,7 @@ namespace file_util {
 				FileId = fileIdInfo.IndexNumber.QuadPart;
 			}
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER)
+		SEH_EXCEPT
 		{
 			status = STATUS_UNSUCCESSFUL;
 		}
