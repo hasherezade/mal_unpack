@@ -50,6 +50,8 @@ HANDLE create_new_process(IN LPSTR exe_path, IN LPSTR cmd, OUT PROCESS_INFORMATI
         else {
             std::cout << "[!] Could not create a watched process: " << std::dec << pi.dwProcessId << ". Terminating...\n";
             kill_pid(pi.dwProcessId);
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
             return NULL;
         }
 
@@ -57,6 +59,8 @@ HANDLE create_new_process(IN LPSTR exe_path, IN LPSTR cmd, OUT PROCESS_INFORMATI
     if (!make_suspended && (flags & CREATE_SUSPENDED)) {
         ResumeThread(pi.hThread);
     }
+    CloseHandle(pi.hThread);
+    pi.hThread = NULL;
     return pi.hProcess;
 }
 
@@ -287,11 +291,10 @@ std::wstring get_process_module_path(DWORD processID)
     }
     HMODULE hMod;
     DWORD cbNeeded;
-    WCHAR nameBuf[MAX_PATH];
+    WCHAR nameBuf[MAX_PATH] = { 0 };
     bool is_ok = false;
     if (EnumProcessModules(hProcess, &hMod, sizeof(hMod), &cbNeeded)) {
-        GetModuleFileNameExW(hProcess, hMod, nameBuf, MAX_PATH);
-        is_ok = true;
+        is_ok = GetModuleFileNameExW(hProcess, hMod, nameBuf, MAX_PATH) ? true : false;
     }
     CloseHandle(hProcess);
     if (is_ok) {
@@ -300,7 +303,7 @@ std::wstring get_process_module_path(DWORD processID)
     return L"";
 }
 
-size_t enum_modules(IN HANDLE hProcess, IN OUT HMODULE hMods[], IN const DWORD hModsMax, IN DWORD filters)
+size_t enum_modules(IN HANDLE hProcess, IN OUT HMODULE hMods[], IN const DWORD hModsMax, IN DWORD filters) // hModsMax: number of elements
 {
     if (hProcess == nullptr) {
         return 0;
@@ -308,7 +311,7 @@ size_t enum_modules(IN HANDLE hProcess, IN OUT HMODULE hMods[], IN const DWORD h
 
     DWORD cbNeeded;
 #ifdef _WIN64
-    if (!EnumProcessModulesEx(hProcess, hMods, hModsMax, &cbNeeded, filters)) {
+    if (!EnumProcessModulesEx(hProcess, hMods, hModsMax * sizeof(HMODULE), &cbNeeded, filters)) {
         return 0;
     }
 #else
@@ -316,12 +319,13 @@ size_t enum_modules(IN HANDLE hProcess, IN OUT HMODULE hMods[], IN const DWORD h
     Some old, 32-bit versions of Windows do not have EnumProcessModulesEx,
     but we can use EnumProcessModules for the 32-bit version: it will work the same and prevent the compatibility issues.
     */
-    if (!EnumProcessModules(hProcess, hMods, hModsMax, &cbNeeded)) {
+    if (!EnumProcessModules(hProcess, hMods, hModsMax * sizeof(HMODULE), &cbNeeded)) {
         return 0;
     }
 #endif
     const size_t modules_count = cbNeeded / sizeof(HMODULE);
-    return modules_count;
+    // the needed size may be bigger than the supplied buffer
+    return (modules_count < hModsMax) ? modules_count : hModsMax;
 }
 
 inline WCHAR to_lowercase(WCHAR c1)
