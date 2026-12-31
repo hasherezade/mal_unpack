@@ -58,6 +58,7 @@ set (util_hdrs
 	util/file_util.h
 	util/path_util.h
 	util/rm_util.h
+	util/string_util.h
 )
 
 set (srcs

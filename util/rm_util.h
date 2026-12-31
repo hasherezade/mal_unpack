@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <restartmanager.h>
 #include <iostream>
+#include "string_util.h"
 
 #pragma comment(lib, "rstrtmgr.lib")
 
@@ -40,7 +41,7 @@ public:
 
         for (DWORD i = 0; i < nAffectedApps; ++i) {
             RM_PROCESS_INFO app = rgAffectedApps[i];
-            std::wcout << "[*] Blocking app: " << app.strAppName << "\n";
+            std::cout << "[*] Blocking app: " << string_util::wstring_to_utf8(app.strAppName) << "\n";
         }
     }
 

@@ -1,4 +1,5 @@
 #include "driver_comm.h"
+#include "util/string_util.h"
 
 #include <iostream>
 
@@ -270,9 +271,7 @@ size_t driver::delete_dropped_files_by_driver(std::map<LONGLONG, std::wstring>& 
 		}
 		
 		if (isDeletedOrRenamed) {
-			std::wcout << "File: " << file_name;
-			if (isDeletedOrRenamed) std::cout << " [OK]";
-			std::wcout << "\n";
+			std::cout << "File: " << string_util::wstring_to_utf8(file_name) << " [OK]\n";
 		}
 		//erase the name from the list:
 		if (isDeletedOrRenamed) {

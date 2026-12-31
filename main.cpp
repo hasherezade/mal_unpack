@@ -18,32 +18,33 @@
 #include "util/process_util.h"
 #include "util/path_util.h"
 #include "util/file_util.h"
+#include "util/string_util.h"
 
 #define WAIT_FOR_PROCESS_TIMEOUT 5000
 
 #define VERSION MALUNP_VERSION_STR
 #define LOG_FILE_NAME "unpack.log"
 
-void print_log_hdr(std::wofstream &report, const time_t& session_timestamp, const t_params_struct& params)
+void print_log_hdr(std::ofstream &report, const time_t& session_timestamp, const t_params_struct& params)
 {
     report << "[" << session_timestamp << "] ";
 
     const char* exe_name = get_file_name(params.exe_path);
     const char* img_name = get_file_name(params.img_path);
     if (exe_name) {
-        report << exe_name;
+        report << string_util::ansi_to_utf8(exe_name);
     }
     if (img_name && exe_name && 
         strlen(img_name) && strcmp(img_name, exe_name) != 0)
     {
-        report << " (" << img_name << ")";
+        report << " (" << string_util::ansi_to_utf8(img_name) << ")";
     }
     report << " : ";
 }
 
 void save_unpack_report(const time_t &session_timestamp, t_params_struct &params, const ScanStats& finalStats)
 {
-    std::wofstream report;
+    std::ofstream report;
     std::string report_name = LOG_FILE_NAME;
     report.open(report_name, std::ofstream::out | std::ofstream::app);
     print_log_hdr(report, session_timestamp, params);
@@ -64,7 +65,7 @@ void save_remaing_files_report(const time_t& session_timestamp, t_params_struct&
         return;
     }
 
-    std::wofstream report;
+    std::ofstream report;
     std::string report_name = LOG_FILE_NAME;
     report.open(report_name, std::ofstream::out | std::ofstream::app);
     print_log_hdr(report, session_timestamp, params);
@@ -72,7 +73,7 @@ void save_remaing_files_report(const time_t& session_timestamp, t_params_struct&
     report << "Failed to delete files (" << std::dec << names.size() << "):\n";
     std::map<LONGLONG, std::wstring>::const_iterator itr;
     for (itr = names.begin(); itr != names.end(); ++itr) {
-        report << "> \"" << itr->second << "\"\n";
+        report << "> \"" << string_util::wstring_to_utf8(itr->second) << "\"\n";
     }
     report.close();
 }
@@ -194,7 +195,7 @@ int main(int argc, char* argv[])
     }
     params.hh_args.is_main_module = is_img_diff ? false : true;
     params.hh_args.module_path = (is_img_diff) ? file_util::get_file_path(params.img_path) : file_util::get_file_path(params.exe_path);
-    std::wcout << "Module Path retrieved: " << params.hh_args.module_path << "\n";
+    std::cout << "Module Path retrieved: " << string_util::wstring_to_utf8(params.hh_args.module_path) << "\n";
     params.hh_args.start_pid = GetProcessId(proc);
 
     ULONGLONG start_tick = GetTickCount64();

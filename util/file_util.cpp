@@ -1,4 +1,5 @@
 #include "file_util.h"
+#include "string_util.h"
 
 #include "../ntddk.h"
 
@@ -202,10 +203,10 @@ file_util::delete_results file_util::delete_or_move_files(IN OUT std::map<LONGLO
 			}
 		}
 		if (isDeleted || isMoved) {
-			std::wcout << "File: " << file_name;
+			std::cout << "File: " << string_util::wstring_to_utf8(file_name);
 			if (isMoved) std::cout << " [MOVED]";
 			if (isDeleted) std::cout << " [DELETED]";
-			std::wcout << "\n";
+			std::cout << "\n";
 		}
 		//erase the name from the list:
 		if (isDeleted) {

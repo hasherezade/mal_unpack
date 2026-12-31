@@ -8,6 +8,7 @@
 #include "driver_comm.h"
 #include "util/file_util.h"
 #include "util/rm_util.h"
+#include "util/string_util.h"
 
 #define WAIT_FOR_PROCESSES 100
 #define MAX_ELEMENTS 1024
@@ -160,7 +161,7 @@ size_t UnpackScanner::deleteDroppedFiles(time_t session_time)
     std::cout << "[INFO] Found dropped files:\n";
     std::map<LONGLONG, std::wstring> dos_names;
     file_util::file_ids_to_names(allDroppedFiles, dos_names, VOLUME_NAME_DOS);
-    std::wcout << filenames_to_string(dos_names);
+    std::cout << string_util::wstring_to_utf8(filenames_to_string(dos_names));
     const size_t all_names = dos_names.size();
     const DWORD files_count = static_cast<DWORD>(dos_names.size());
 
@@ -228,7 +229,7 @@ size_t UnpackScanner::deleteDroppedFiles(time_t session_time)
     std::map<LONGLONG, std::wstring> remaining_names;
     if (listExistingDroppedFiles(remaining_names)) {
         std::cerr << "[WARNING] Failed to delete:\n";
-        std::wcerr << filenames_to_string(remaining_names);
+        std::cerr << string_util::wstring_to_utf8(filenames_to_string(remaining_names));
     }
     rMgr.restartApps();
     return remaining;
