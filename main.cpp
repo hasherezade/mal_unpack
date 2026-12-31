@@ -116,7 +116,7 @@ bool set_output_dir(pesieve::t_params& args, const char* new_dir)
 
     size_t new_len = strlen(new_dir);
     size_t buffer_len = sizeof(args.output_dir);
-    if (new_len > buffer_len) return false;
+    if (new_len >= buffer_len) return false; // leave space for the terminating NULL
 
     memset(args.output_dir, 0, buffer_len);
     memcpy(args.output_dir, new_dir, new_len);
@@ -175,6 +175,14 @@ int main(int argc, char* argv[])
     std::cout << "Root Dir: " << root_dir << "\n";
 
     t_pesieve_res ret_code = PESIEVE_ERROR;
+
+    const time_t session_timestamp = time(NULL);
+    const std::string out_dir = make_dir_name(root_dir, session_timestamp, "scan_");
+    if (!set_output_dir(params.hh_args.pesieve_args, out_dir.c_str())) {
+        std::cerr << "The path to the output directory is too long!" << std::endl;
+        uParams.freeStruct(params);
+        return ret_code;
+    }
     const DWORD flags = DETACHED_PROCESS | CREATE_NO_WINDOW;
 
     ULONGLONG file_id = FILE_INVALID_FILE_ID;
@@ -188,10 +196,6 @@ int main(int argc, char* argv[])
     params.hh_args.module_path = (is_img_diff) ? file_util::get_file_path(params.img_path) : file_util::get_file_path(params.exe_path);
     std::wcout << "Module Path retrieved: " << params.hh_args.module_path << "\n";
     params.hh_args.start_pid = GetProcessId(proc);
-
-    const time_t session_timestamp = time(NULL);
-    const std::string out_dir = make_dir_name(root_dir, session_timestamp, "scan_");
-    set_output_dir(params.hh_args.pesieve_args, out_dir.c_str());
 
     ULONGLONG start_tick = GetTickCount64();
     ULONGLONG last_active = 0; // when any of the watched processes was last seen running
