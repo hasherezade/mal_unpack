@@ -140,10 +140,6 @@ ULONGLONG file_util::get_file_id(IN const char* img_path)
 
 size_t file_util::file_ids_to_names(IN std::set<LONGLONG>& filesIds, OUT std::map<LONGLONG, std::wstring>& names, IN OPTIONAL DWORD name_type)
 {
-	FILE_ID_DESCRIPTOR FileDesc = { 0 };
-	FileDesc.dwSize = sizeof(FILE_ID_DESCRIPTOR);
-	FileDesc.Type = FileIdType;
-
 	wchar_t file_name[MAX_PATH] = { 0 };
 	HANDLE volumeHndl = NULL;
 	if (fetch_volume_handle(get_system_drive(), volumeHndl) != STATUS_SUCCESS) {
@@ -159,7 +155,7 @@ size_t file_util::file_ids_to_names(IN std::set<LONGLONG>& filesIds, OUT std::ma
 		const bool gotName = get_file_path_by_id(volumeHndl, fileId, file_name, MAX_PATH, file_exist, name_type);
 		if (!gotName) {
 			if (file_exist) {
-				std::cerr << "Failed to retrieve the name of the file with the ID: " << std::hex << FileDesc.FileId.QuadPart << "\n";
+				std::cerr << "Failed to retrieve the name of the file with the ID: " << std::hex << fileId << "\n";
 			}
 			continue;
 		}
@@ -169,13 +165,9 @@ size_t file_util::file_ids_to_names(IN std::set<LONGLONG>& filesIds, OUT std::ma
 	return processed;
 }
 
-file_util::delete_results file_util::delete_or_move_files(IN OUT std::map<LONGLONG, std::wstring>& names, IN time_t timestamp, IN const std::wstring &suffix)
+size_t file_util::delete_or_move_files(IN OUT std::map<LONGLONG, std::wstring>& names, IN OUT std::set<LONGLONG>& movedIds, IN time_t timestamp, IN const std::wstring &suffix)
 {
-	delete_results results = { 0 };
-	FILE_ID_DESCRIPTOR FileDesc = { 0 };
-	FileDesc.dwSize = sizeof(FILE_ID_DESCRIPTOR);
-	FileDesc.Type = FileIdType;
-
+	size_t deleted_count = 0;
 	std::map<LONGLONG, std::wstring>::iterator itr = names.begin();
 
 	for (itr = names.begin(); itr != names.end(); ) {
@@ -195,12 +187,11 @@ file_util::delete_results file_util::delete_or_move_files(IN OUT std::map<LONGLO
 		}
 		if (DeleteFileW(new_name.c_str())) {
 			isDeleted = true;
-			results.deleted_count++;
+			deleted_count++;
+			movedIds.erase(fileId);
 		}
-		else {
-			if (isMoved) {
-				results.moved_count++;
-			}
+		else if (isMoved) {
+			movedIds.insert(fileId);
 		}
 		if (isDeleted || isMoved) {
 			std::cout << "File: " << string_util::wstring_to_utf8(file_name);
@@ -217,5 +208,5 @@ file_util::delete_results file_util::delete_or_move_files(IN OUT std::map<LONGLO
 		}
 		++itr;
 	}
-	return results;
+	return deleted_count;
 }

@@ -3,6 +3,7 @@
 #include <iostream>
 #include <string>
 #include <sstream>
+#include <vector>
 
 #include "util/process_util.h"
 #include "driver_comm.h"
@@ -165,14 +166,13 @@ size_t UnpackScanner::deleteDroppedFiles(time_t session_time)
     const size_t all_names = dos_names.size();
     const DWORD files_count = static_cast<DWORD>(dos_names.size());
 
-    LPCWSTR* names = new LPCWSTR[files_count];
-    DWORD i = 0;
-    for (auto itr = dos_names.begin(); itr != dos_names.end() && i < files_count; ++itr, ++i) {
-        names[i] = itr->second.c_str();
+    std::vector<LPCWSTR> names;
+    for (auto itr = dos_names.begin(); itr != dos_names.end(); ++itr) {
+        names.push_back(itr->second.c_str());
     }
 
     RmSessionManager rMgr;
-    if (!rMgr.populate(names, files_count)) {
+    if (!rMgr.populate(names.data(), files_count)) {
         std::cout << "[!] RmSessionManager: Failed populating the list!\n";
     }
     if (rMgr.countAffectedApps() > 0) {
@@ -187,14 +187,12 @@ size_t UnpackScanner::deleteDroppedFiles(time_t session_time)
 
     size_t remaining = all_names;
     size_t deleted_total = 0;
-    size_t moved_total = 0;
+    std::set<LONGLONG> moved_files; // renamed, but not deleted
 
     std::cout << "[INFO] Trying to delete in usermode...\n";
     DWORD attempts = 0;
     for (attempts = 0; remaining && (attempts < MAX_ATTEMPTS); attempts++) {
-        file_util::delete_results results = file_util::delete_or_move_files(dos_names, session_time, RENAMED_EXTENSION);
-        deleted_total += results.deleted_count;
-        moved_total += results.moved_count;
+        deleted_total += file_util::delete_or_move_files(dos_names, moved_files, session_time, RENAMED_EXTENSION);
         remaining = all_names - deleted_total;
         if (remaining) {
 #ifdef _DEBUG
@@ -203,7 +201,7 @@ size_t UnpackScanner::deleteDroppedFiles(time_t session_time)
             Sleep(WAIT_FOR_PROCESSES * attempts);
         }
     }
-    const size_t neutralized = deleted_total + moved_total;
+    const size_t neutralized = deleted_total + moved_files.size();
     std::cout << "[INFO] Total deleted: " << std::dec << deleted_total << " (out of " << all_names << ") dropped files in " << attempts << " attempts.\n";
     if (!remaining) {
         std::cout << "[OK] All dropped files are deleted!\n";
