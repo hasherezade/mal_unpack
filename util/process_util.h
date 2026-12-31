@@ -14,6 +14,9 @@ HANDLE make_new_process(IN char* targetPath, IN char* cmdLine, IN DWORD flags, I
 
 DWORD get_parent_pid(DWORD my_pid);
 
+// returns false only if it is certain that the process does not exist, or already terminated
+bool is_process_running(DWORD pid);
+
 bool kill_pid(DWORD pid, bool force_non_critical=true);
 
 bool set_debug_privilege();

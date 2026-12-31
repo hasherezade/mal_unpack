@@ -108,6 +108,19 @@ DWORD get_parent_pid(DWORD dwPID)
     return  (dwParentPID);
 }
 
+bool is_process_running(DWORD pid)
+{
+    HANDLE hProcess = OpenProcess(SYNCHRONIZE, FALSE, pid);
+    if (!hProcess) {
+        // any other error (i.e. access denied) means that the process exists
+        return (GetLastError() != ERROR_INVALID_PARAMETER);
+    }
+    // a terminated process can still be opened, as long as anyone holds a handle to it
+    const bool is_finished = (WaitForSingleObject(hProcess, 0) == WAIT_OBJECT_0);
+    CloseHandle(hProcess);
+    return !is_finished;
+}
+
 bool kill_pid(DWORD pid, bool force_non_critical)
 {
     static bool is_driver = driver::is_ready();

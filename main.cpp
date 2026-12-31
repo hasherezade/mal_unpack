@@ -166,7 +166,8 @@ int main(int argc, char* argv[])
     std::string file_name = get_file_name(params.exe_path);
     std::cout << "Exe name: " << file_name << std::endl;
 
-    DWORD timeout = params.timeout;
+    const DWORD timeout = params.timeout;
+    const bool is_timeout_set = (timeout != INFINITE && timeout > 0);
     std::string root_dir = file_name + ".out";
     if (strlen(params.out_dir) > 0) {
         root_dir = std::string(params.out_dir) + "\\" + root_dir;
@@ -193,6 +194,7 @@ int main(int argc, char* argv[])
     set_output_dir(params.hh_args.pesieve_args, out_dir.c_str());
 
     ULONGLONG start_tick = GetTickCount64();
+    ULONGLONG last_active = 0; // when any of the watched processes was last seen running
     size_t count = 0;
 
     bool is_unpacked = false;
@@ -200,7 +202,7 @@ int main(int argc, char* argv[])
     ScanStats finalStats;
     do {
         ULONGLONG curr_time = GetTickCount64() - start_tick;
-        if ((timeout != -1 && timeout > 0) && curr_time > timeout) {
+        if (is_timeout_set && curr_time > timeout) {
             std::cout << "Unpack timeout passed!" << std::endl;
             ret_code = PESIEVE_NOT_DETECTED;
             break;
@@ -210,14 +212,18 @@ int main(int argc, char* argv[])
         ScanStats stats = scanner.scan();
         
         if (stats.scanned == 0) {
-            if (curr_time < WAIT_FOR_PROCESS_TIMEOUT) {
-                std::cout << "Nothing to scan... Waiting for a process: " << (WAIT_FOR_PROCESS_TIMEOUT - curr_time) << "ms\n";
+            const ULONGLONG idle_time = curr_time - last_active;
+            if (idle_time < WAIT_FOR_PROCESS_TIMEOUT) {
+                std::cout << "Nothing to scan... Waiting for a process: " << (WAIT_FOR_PROCESS_TIMEOUT - idle_time) << "ms\n";
             }
-            else {
+            else if (params.trigger != t_term_trigger::TRIG_TIMEOUT || !is_timeout_set) {
                 std::cout << "Waiting timeout passed!" << std::endl;
                 ret_code = PESIEVE_NOT_DETECTED;
                 break;
             }
+        }
+        else {
+            last_active = curr_time;
         }
         if (stats.detected > 0) {
             finalStats.detected++;

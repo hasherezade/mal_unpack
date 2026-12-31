@@ -61,6 +61,7 @@ ScanStats UnpackScanner::scanProcesses(IN std::set<DWORD> pids)
 
         const DWORD pid = *pid_itr;
         if (pid == 0) continue;
+        if (!is_process_running(pid)) continue; // do not count the finished processes as scanned
 #ifdef _DEBUG
         std::cout << ">> Scanning PID: " << std::dec << pid << std::endl;
 #endif
