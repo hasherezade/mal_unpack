@@ -8,6 +8,7 @@ using namespace paramkit;
 #include "driver_comm.h"
 
 #define DEFAULT_TIMEOUT 1000
+#define MAX_CMD_LEN 0x8000 // the maximal length of the commandline supported by CreateProcess
 
 #define PARAM_EXE "exe"
 #define PARAM_IMG "img"
@@ -48,7 +49,7 @@ typedef enum {
 
 typedef struct {
     char exe_path[MAX_PATH];
-    char exe_cmd[MAX_PATH];
+    char exe_cmd[MAX_CMD_LEN];
     char out_dir[MAX_PATH];
     char img_path[MAX_PATH];
     DWORD timeout;

@@ -15,7 +15,8 @@ HANDLE create_new_process(IN LPSTR exe_path, IN LPSTR cmd, OUT PROCESS_INFORMATI
     if (is_driver) {
         flags = flags | CREATE_SUSPENDED;
     }
-    std::string full_cmd = std::string(exe_path) + " " + std::string(cmd);
+    // the path must be quoted, otherwise a path with spaces is split into multiple arguments
+    std::string full_cmd = "\"" + std::string(exe_path) + "\" " + std::string(cmd);
     STARTUPINFOA si;
     memset(&si, 0, sizeof(STARTUPINFO));
     si.cb = sizeof(STARTUPINFO);
